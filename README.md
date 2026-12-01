@@ -1,6 +1,6 @@
-# chicken-invaders-4-Decompilation
+# chicken-invaders-Decompilation
 > **Lưu ý về mục đích nghiên cứu & Miễn trừ trách nhiệm:**
-> * **Mục đích nghiên cứu:** Tài liệu và quy trình này phục vụ mục đích **nghiên cứu kỹ thuật, phân tích cấu trúc binary (Mach-O ARM64) và tìm hiểu cách thức vận hành của game Chicken Invaders 4 trên iOS (chỉ hỗ trợ kiến trúc ARM64)**—không phải hướng dẫn hack, cheat hay gian lận trong game.
+> * **Mục đích nghiên cứu:** Tài liệu và quy trình này phục vụ mục đích **nghiên cứu kỹ thuật, phân tích cấu trúc binary (Mach-O ARM64) và tìm hiểu cách thức vận hành của game Chicken Invaders 4,5 trên iOS (chỉ hỗ trợ kiến trúc ARM64)**—không phải hướng dẫn hack, cheat hay gian lận trong game.
 > * **Miễn trừ trách nhiệm:** Mọi thông tin chỉ mang tính tham khảo học thuật/kỹ thuật đảo ngược cơ bản trên file local của riêng bạn. Bạn tự chịu hoàn toàn trách nhiệm về việc tuân thủ pháp luật hiện hành, điều khoản sử dụng phần mềm, bản quyền trí tuệ cũng như mọi rủi ro (lỗi file, crash ứng dụng, mất dữ liệu hoặc ảnh hưởng đến thiết bị) khi phân tích hay chỉnh sửa file thực thi.
 > 
 > 
@@ -15,8 +15,8 @@ Thay vì mò mẫm ngẫu nhiên trong hàng triệu byte mã máy ARM64, quy tr
 * **Phễu thu hẹp 6 tầng:**
 1. **Cấu trúc Mach-O 64-bit:** Khoanh vùng segment code `__TEXT` (`LC_SEGMENT_64`), quy đổi địa chỉ theo công thức `file_offset = VA − 0x100000000`.
 2. **Nhãn/dấu vết có sẵn trong binary:** Tận dụng symbol/function starts, RTTI typeinfo (`PlayerObject`...), chuỗi assert/tên file nguồn (`UfoSaucerChicken.cpp`, `Egg.cpp`...) để thu hẹp phạm vi.
-3. **Duy nhất hóa điểm chuyển trạng thái:** Quét các lệnh gọi đổi state kèm hằng số; nhánh chuyển sang state chết xuất hiện **duy nhất một lần** giúp định vị chính xác `PlayerObject::takeDamage` (`0x1004ACCC4`).
-4. **Đọc ngữ cảnh & dựng chuỗi đầy đủ:** Phân tích `takeDamage` (kiểm tra trạng thái, `hasShield` tại `0x1004AC6C4`, `setState(4)`, hiệu ứng, gọi `GameController` tại `0x1003717A8`) và truy ngược vtable/dispatcher `GameObject::checkCrashCollisions` (`0x10037356C`).
+3. **Duy nhất hóa điểm chuyển trạng thái:** Quét các lệnh gọi đổi state kèm hằng số; nhánh chuyển sang state chết xuất hiện **duy nhất một lần** giúp định vị chính xác `PlayerObject::takeDamage` .
+4. **Đọc ngữ cảnh & dựng chuỗi đầy đủ:** Phân tích `takeDamage` (kiểm tra trạng thái, `hasShield`, `setState(4)`, hiệu ứng, ) và truy ngược vtable/dispatcher `GameObject::checkCrashCollisions`.
 5. **Chọn điểm cắt tối thiểu:** Ưu tiên lệnh/hàm ít tác dụng phụ nhất theo mục tiêu (chặn tại `takeDamage`, ép `hasShield` trả về `1`, chặn `checkCrashCollisions`, hoặc đổi `cbnz` thành `b` giữ nguyên đích nhảy).
 6. **Xác thực byte signature:** Đối chiếu byte thực tế tại offset trước khi ghi; nếu không khớp thì **SKIP** để tránh vá nhầm chỗ khi khác bản build.
 
